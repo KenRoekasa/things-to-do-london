@@ -28,7 +28,7 @@ THEME_CSS = BUILD / "theme.css"
 APP_JS = BUILD / "app.js"
 EVENTS_MAIN = BUILD / "events-2026.main.html"
 
-BUILT_ON = "13 Oct 2026"
+BUILT_ON = "11 Dec 2026"
 
 ARROW = '<span class="arrow" aria-hidden="true">&#8599;</span>'
 
@@ -44,6 +44,7 @@ LINES = [
     ("Classes & Workshops", "Classes", "line-10"),
     ("Summer & Annual Festivals", "Festivals", "line-7"),
     ("Christmas & Winter", "Christmas", "line-8"),
+    ("Christmas Lights & Walks", "Lights", "line-12"),
     ("Websites & Resources", "Resources", "line-9"),
 ]
 
