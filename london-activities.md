@@ -17,7 +17,7 @@
 - **Shooting:** [Clays Bar](https://clays.bar/)
 - **Spectator Sport:** [NFL London Games (Tottenham Hotspur Stadium / Wembley)](https://www.nfl.com/international/) (Oct)
 - **Theme Park:** [Babylon](https://babylonpark.com/london/)
-- **Sports Bars & Batting Cages:** [Sixes Social Cricket (London Bridge)](https://sixescricket.com/), [Bat & Ball (Covent Garden / Stratford)](https://www.thebatandball.com/)
+- **Sports Bars & Batting Cages:** [Sixes Social Cricket (London Bridge)](https://sixescricket.com/), [Bat & Ball (Covent Garden / Stratford)](https://www.thebatandball.com/), [Bat & Ball City (Tower Hill)](https://www.thebatandball.com/locations/city) (new third branch at 21 Great Tower St, near Monument: 7 interactive darts oches, 3 shuffleboards, 2 pool tables, smash burgers and pizza; Sun 12–10:30pm, Mon–Tue to 11pm, Wed–Sat to midnight)
 - **Gaming Bars:** [Platform (Shoreditch)](https://experienceplatform.co.uk/), [XP Tavern (Aldgate)](https://www.xptavern.com/), [Playbox (Croydon)](https://www.playboxcroydon.co.uk/)
 - **Skating:** [Rollernation (Tottenham)](https://rollernation.com/), [Remixed Roller Rink (King's Cross)](https://www.kingscross.co.uk/christmas) (Christmas pop-up roller rink with festive hits in Lewis Cubitt Square, behind Coal Drops Yard; 45-min sessions 11am–8pm, Thu 26 Nov – Tue 22 Dec)
 - **Adult Play:** [Wonderland Adult Soft Play (Palmers Green)](https://www.kbo2.co.uk/adult-events/27)
