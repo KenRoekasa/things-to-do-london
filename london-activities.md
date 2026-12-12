@@ -97,6 +97,7 @@ Indoor or covered places to sit down with lots of food choices and a drink, calm
 - **[Open Garden Squares Weekend](https://www.opensquares.org/)** (June)
 - **[Canalway Cavalcade](https://waterways.org.uk/support/ways-to-get-involved/events/iwa-canalway-cavalcade-2026)** — Little Venice (May Bank Holiday)
 - **[Philippines Summer Festival](https://empireevents.uk/events/philippines-summer-festival-2026)** — New River Sports Centre (July)
+- **[London Wing Fest](https://wingfest.co.uk/)** — the big chicken wing festival: dozens of wing traders, hot-wing eating contests and a stage, at London Stadium, Stratford (Fri 23 – Sun 25 Jul 2027; £25 early-bird tickets on sale now)
 - **[Summer Sounds (King's Cross)](https://www.kingscross.co.uk/event/summer-sounds-music-festival)** — free open-air music festival at Coal Drops Yard: folk, jazz, soul, gospel, samba, opera and beatboxing, drop-in (Thu 13 – Sun 23 Aug)
 - **[Art Car Boot Fair (King's Cross)](https://www.kingscross.co.uk/event/art-car-boot-fair)** — 120+ artists selling out of car boots, Lewis Cubitt Square, ticketed (Sat 5 Sep)
 - **[Classic Car Boot Sale (King's Cross)](https://www.kingscross.co.uk/event/classic-car-boot-sale)** — vintage fashion, 70 classic cars and a Routemaster bar across Granary Square & Coal Drops Yard, £8 (Sat 26 – Sun 27 Sep)
