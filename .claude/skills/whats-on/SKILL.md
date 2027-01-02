@@ -6,7 +6,7 @@ description: Find out what is actually happening in London on a given date or we
 # What's on
 
 Two halves, always run in this order: **research the date**, then **write the keepers into
-`build/events-2026.main.html` and rebuild**. Reporting without updating the calendar leaves the
+`build/events-YYYY.main.html` and rebuild**. Reporting without updating the calendar leaves the
 work stranded in a chat log.
 
 ## 1. Pin the dates down
@@ -63,7 +63,7 @@ the user can check those themselves.
 ## 5. Fold the keepers into the calendar
 
 **This is not optional and not a follow-up question.** Add every durable find to
-`build/events-2026.main.html`.
+`build/events-YYYY.main.html`.
 
 Add it if it is dated and would still be worth knowing next time: multi-week runs, annual
 festivals, seasonal pop-ups, exhibitions with a closing date. Skip single-night club nights,

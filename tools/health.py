@@ -55,13 +55,15 @@ KNOWN_DEAD = re.compile(r"link dead", re.I)
 UNCONFIRMED = re.compile(
     r"unconfirmed|not yet confirmed|dates as listed|not announced", re.I)
 
+UNDATED = re.compile(r"\bTB[AC]\b")
+
 # "opening Oct 2026", "opens Thu 15 Oct", "from Mon 2 Nov", "(switch-on Wed 4 Nov)"
 STALE_NOTE = re.compile(
     r"\b(?:opening|opens|coming|launch(?:es|ing)?|from|switch-on)\s+"
-    r"(?:(?:mon|tue|wed|thu|fri|sat|sun)\w*\s+)?"
-    r"(?:(\d{1,2})\s+)?"
-    r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
-    r"(?:\s+(\d{4}))?",
+    r"(?:(?P<dow>mon|tue|wed|thu|fri|sat|sun)\w*\s+)?"
+    r"(?:(?P<day>\d{1,2})\s+)?"
+    r"(?P<mon>jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
+    r"(?:\s+(?P<year>\d{4}))?",
     re.I,
 )
 
@@ -207,7 +209,7 @@ def tbc_due(cards: list[Card], today: date) -> list[Card]:
     for c in cards:
         _, end = month_bounds(c.year, c.month)
         # A month that has already gone is next year's problem, not a TBC to chase.
-        if "TBC" in c.when and end >= today:
+        if UNDATED.search(c.when) and end >= today:
             due.append(c)
     return due
 
@@ -216,12 +218,12 @@ def unconfirmed_due(cards: list[Card], today: date) -> list[Card]:
     due = []
     for c in cards:
         _, end = month_bounds(c.year, c.month)
-        if "TBC" not in c.when and UNCONFIRMED.search(c.text) and end >= today:
+        if not UNDATED.search(c.when) and UNCONFIRMED.search(c.text) and end >= today:
             due.append(c)
     return due
 
 
-GUIDE_TBC = re.compile(r"\bTBC\b|unconfirmed|not yet confirmed|not announced", re.I)
+GUIDE_TBC = re.compile(r"\bTB[AC]\b|unconfirmed|not yet confirmed|not announced", re.I)
 
 
 def guide_tbc() -> list[tuple[str, str, str]]:
@@ -312,14 +314,22 @@ def recheck_all(urls: list[str], today: date) -> dict[str, str]:
 
 def stale_notes(today: date) -> list[tuple[str, str]]:
     """Guide notes pointing at a date that has passed."""
-    default_year = max((int(re.search(r"(\d{4})", p.name).group(1)) for p in EVENTS_FILES),
-                       default=today.year)
+    def guess_year(dow: str | None, mo: int, day: str | None) -> int:
+        """A note without a year: trust its weekday, else take the nearest such date."""
+        years = (today.year - 1, today.year, today.year + 1)
+        if dow and day:
+            fits = [y for y in years if int(day) <= calendar.monthrange(y, mo)[1]
+                    and date(y, mo, int(day)).strftime("%a").lower() == dow.lower()]
+            if fits:
+                return fits[0]
+        return min(years, key=lambda y: abs((date(y, mo, 15) - today).days))
+
     stale = []
     for name, text in guide_entries():
         for m in STALE_NOTE.finditer(text):
-            day, mon, year = m.group(1), m.group(2).lower(), m.group(3)
-            y = int(year) if year else default_year
-            mo = MONTHS[mon]
+            day, year = m["day"], m["year"]
+            mo = MONTHS[m["mon"].lower()]
+            y = int(year) if year else guess_year(m["dow"], mo, day)
             d = int(day) if day else calendar.monthrange(y, mo)[1]
             try:
                 when = date(y, mo, d)

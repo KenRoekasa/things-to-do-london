@@ -4,10 +4,10 @@
     python3 build.py
 
 Reads london-activities.md (the source of truth for venues) plus the shared
-assets in build/, and writes three self-contained HTML files:
+assets in build/, and writes self-contained HTML files:
 
     index.html / london-guide.html   the guide
-    events-2026.html                 the calendar
+    events-YYYY.html                 one calendar per build/events-YYYY.main.html
 
 Everything is inlined — fonts, CSS, JS — so the pages work straight off the
 filesystem with no network and no server.
@@ -26,7 +26,9 @@ SOURCE_MD = ROOT / "london-activities.md"
 FONTS_CSS = BUILD / "fonts.css"
 THEME_CSS = BUILD / "theme.css"
 APP_JS = BUILD / "app.js"
-EVENTS_MAIN = BUILD / "events-2026.main.html"
+# One calendar page per source file; the guide's Events button opens CURRENT_YEAR.
+EVENT_YEARS = sorted(int(p.name[7:11]) for p in BUILD.glob("events-[0-9][0-9][0-9][0-9].main.html"))
+CURRENT_YEAR = EVENT_YEARS[-1]
 
 BUILT_ON = "2 Jan 2027"
 
@@ -370,7 +372,7 @@ def build_guide(sections) -> str:
   </header>
 
 {toolbar('Search 222 spots — try "golf", "rooftop", "Soho"'.replace('222', str(total)),
-         'events-2026.html', 'Events', 'calendar', render_pills(sections), surprise=True)}
+         f'events-{CURRENT_YEAR}.html', 'Events', 'calendar', render_pills(sections), surprise=True)}
   <main class="lines">
 {render_lines(sections)}
   </main>
@@ -394,7 +396,7 @@ def build_guide(sections) -> str:
   <footer class="colophon">
     <span>Built from <a href="london-activities.md">london-activities.md</a></span>
     <span>Last built {BUILT_ON}</span>
-    <span>Data as JSON: <a href="api/index.json">api/index.json</a> &middot; <a href="api/guide.json">guide</a> &middot; <a href="api/events-2026.json">events</a></span>
+    <span>Data as JSON: <a href="api/index.json">api/index.json</a> &middot; <a href="api/guide.json">guide</a> &middot; {events_json_links()}</span>
   </footer>
 </div>"""
 
@@ -453,10 +455,10 @@ def event_dates(label: str, month: int, year: int, warnings: list) -> dict:
     """Turn a card's date label into data attributes for the calendar view.
 
     Returns start/end (ISO), an explicit list of days for "Sat 17 & Sat 24",
-    'opens' for "Opens Fri 13" / "From Tue 10", or 'undated' for TBC/month-only."""
+    'opens' for "Opens Fri 13" / "From Tue 10", or 'undated' for TBA/TBC/month-only."""
     text = html.unescape(re.sub(r"<[^>]+>", "", label))
     text = text.replace("–", "-").replace("—", "-").replace("·", " ").strip()
-    if "TBC" in text or not re.search(r"\d", text):
+    if re.search(r"\bTB[AC]\b", text) or not re.search(r"\d", text):
         return {"undated": "1"}
 
     opens = re.match(r"(?i)(opens|from)\s+", text)
@@ -514,7 +516,7 @@ def date_attrs(main: str, year: int, warnings: list) -> str:
                   per_section, main, flags=re.S)
 
 
-def calendar_shell() -> str:
+def calendar_shell(year: int) -> str:
     """Empty frame for the month-grid view; app.js fills it from the cards."""
     days = "".join(f"<span>{d}</span>" for d in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
     return f"""  <div class="view-switch" role="group" aria-label="View">
@@ -522,7 +524,7 @@ def calendar_shell() -> str:
     <button type="button" class="view-btn" data-view="cal" aria-pressed="false">{icon('calendar')}Calendar</button>
   </div>
 
-  <section class="cal" id="cal" hidden aria-label="Month calendar">
+  <section class="cal" id="cal" data-year="{year}" hidden aria-label="Month calendar">
     <div class="cal-head">
       <button type="button" class="cal-nav" id="cal-prev" aria-label="Previous month">&#8249;</button>
       <h2 class="cal-title" id="cal-title" aria-live="polite"></h2>
@@ -614,7 +616,7 @@ def guide_json(sections) -> dict:
     return {"count": sum(c["count"] for c in categories), "categories": categories}
 
 
-def write_api(guide: dict, events: dict) -> None:
+def write_api(guide: dict, calendars: list[dict]) -> None:
     import json
     api = ROOT / "api"
     api.mkdir(exist_ok=True)
@@ -624,25 +626,34 @@ def write_api(guide: dict, events: dict) -> None:
         "updated": BUILT_ON,
         "endpoints": {
             "guide": {"path": "api/guide.json", "count": guide["count"]},
-            f"events-{events['year']}": {"path": f"api/events-{events['year']}.json",
-                                         "count": events["count"]},
+            **{f"events-{c['year']}": {"path": f"api/events-{c['year']}.json", "count": c["count"]}
+               for c in calendars},
         },
     }
-    for name, data in [("index", index), ("guide", guide), (f"events-{events['year']}", events)]:
+    for name, data in [("index", index), ("guide", guide),
+                       *((f"events-{c['year']}", c) for c in calendars)]:
         (api / f"{name}.json").write_text(
             json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-EVENTS_DATA: dict = {}
+def events_json_links() -> str:
+    return " &middot; ".join(f'<a href="api/events-{y}.json">events {y}</a>' for y in EVENT_YEARS)
 
 
-def build_events() -> str:
-    main = EVENTS_MAIN.read_text(encoding="utf-8")
+def year_nav(year: int) -> str:
+    return "\n".join(
+        f'      <a href="events-{y}.html"{" aria-current=" + chr(34) + "true" + chr(34) if y == year else ""}>{y}</a>'
+        for y in EVENT_YEARS)
+
+
+def build_events(year: int) -> tuple[str, dict]:
+    """One year's calendar: the page, and the same events as data."""
+    main = (BUILD / f"events-{year}.main.html").read_text(encoding="utf-8")
     warnings: list[str] = []
-    main = date_attrs(main, 2026, warnings)
+    main = date_attrs(main, year, warnings)
     for w in warnings:
-        print(f"warning: events-2026 {w}")
-    EVENTS_DATA.update(events_json(main, 2026))
+        print(f"warning: events-{year} {w}")
+    data = events_json(main, year)
 
     # month sections become stops on the year, coloured by season
     def retint(match):
@@ -701,9 +712,9 @@ def build_events() -> str:
 
   <header class="masthead">
     <p class="eyebrow">Annual events &middot; London</p>
-    <h1 class="title">EVENTS<span>2026</span></h1>
+    <h1 class="title">EVENTS<span>{year}</span></h1>
     <p class="dek">Festivals, markets and seasonal one-offs worth planning around, laid out
-      month by month. Anything without a confirmed date is marked TBC and gets tightened up
+      month by month. Anything without a confirmed date is marked TBA and gets tightened up
       as organisers announce them.</p>
     <p class="legend">
       <span><b id="result-count">{total}</b> <span id="result-noun" data-default="events">events</span></span>
@@ -714,14 +725,13 @@ def build_events() -> str:
       <button type="button" class="pick-toggle" id="pick-toggle">&#10003; Pick together</button></p>
     <nav class="years" aria-label="Choose year">
       <span class="years-label">Year</span>
-      <a href="events-2026.html" aria-current="true">2026</a>
-      <span class="year-pill year-pill--future">2027 &middot; coming later</span>
+{year_nav(year)}
     </nav>
   </header>
 
 {toolbar('Search the year — try "market", "fireworks", "free"',
          'london-guide.html', 'Guide', 'search', pill_markup, surprise=False)}
-{calendar_shell()}
+{calendar_shell(year)}
 {main}
   <div class="empty">
     <h2>Nothing matches &ldquo;<span id="empty-query"></span>&rdquo;</h2>
@@ -741,16 +751,16 @@ def build_events() -> str:
 
   <footer class="colophon">
     <span>Part of the <a href="london-guide.html">London Field Guide</a></span>
-    <span>TBC entries update as organisers confirm dates</span>
-    <span>Data as JSON: <a href="api/index.json">api/index.json</a> &middot; <a href="api/guide.json">guide</a> &middot; <a href="api/events-2026.json">events</a></span>
+    <span>TBA entries update as organisers confirm dates</span>
+    <span>Data as JSON: <a href="api/index.json">api/index.json</a> &middot; <a href="api/guide.json">guide</a> &middot; {events_json_links()}</span>
   </footer>
 </div>"""
 
     return document(
-        "London Events 2026 — Field Guide",
-        "A month-by-month calendar of London festivals, markets and seasonal events in 2026.",
+        f"London Events {year} — Field Guide",
+        f"A month-by-month calendar of London festivals, markets and seasonal events in {year}.",
         body,
-    )
+    ), data
 
 
 # ------------------------------------------------------------------ swipe ---
@@ -915,7 +925,7 @@ def build_swipe(guide: dict, events: dict) -> str:
   </main>
 
   <footer class="colophon">
-    <span>Part of the <a href="london-guide.html">London Field Guide</a> &middot; <a href="events-2026.html">Events</a></span>
+    <span>Part of the <a href="london-guide.html">London Field Guide</a> &middot; <a href="events-{CURRENT_YEAR}.html">Events</a></span>
     <span>Nothing is stored on a server &mdash; your picks live in the link you share</span>
   </footer>
 </div>
@@ -941,16 +951,23 @@ def main() -> None:
     guide = build_guide(sections)
     (ROOT / "index.html").write_text(guide, encoding="utf-8")
     (ROOT / "london-guide.html").write_text(guide, encoding="utf-8")
-    (ROOT / "events-2026.html").write_text(build_events(), encoding="utf-8")
+    calendars = []
+    for year in EVENT_YEARS:
+        page, data = build_events(year)
+        (ROOT / f"events-{year}.html").write_text(page, encoding="utf-8")
+        calendars.append(data)
     guide_data = guide_json(sections)
-    write_api(guide_data, EVENTS_DATA)
-    (ROOT / "swipe.html").write_text(build_swipe(guide_data, EVENTS_DATA), encoding="utf-8")
+    write_api(guide_data, calendars)
+    all_events = {"events": [e for c in calendars for e in c["events"]]}
+    (ROOT / "swipe.html").write_text(build_swipe(guide_data, all_events), encoding="utf-8")
 
     venues = sum(stop_count(s) for section in sections for s in section["stops"])
     print(f"guide     {venues} entries across {len(sections)} categories")
     for index, section in enumerate(sections):
         count = sum(stop_count(s) for s in section["stops"])
         print(f"  {LINES[index][1]:<16} {count:>3}")
+    for c in calendars:
+        print(f"events {c['year']}  {c['count']} ({sum(e['dated'] for e in c['events'])} dated)")
 
 
 if __name__ == "__main__":

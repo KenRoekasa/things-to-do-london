@@ -6,7 +6,7 @@ There is no server, no framework and no dependencies — just Python 3 and the s
 ## The one rule
 
 `london-activities.md` is the source of truth for venues. The HTML files are **generated
-output** — never hand-edit `index.html`, `london-guide.html` or `events-2026.html`.
+output** — never hand-edit `index.html`, `london-guide.html` or `events-YYYY.html`.
 
 **Any change to content must be followed by a rebuild, in the same change:**
 
@@ -14,7 +14,7 @@ output** — never hand-edit `index.html`, `london-guide.html` or `events-2026.h
 python3 build.py
 ```
 
-It rewrites all three HTML files and prints a per-category entry count. The HTML is
+It rewrites every HTML file and prints a per-category entry count. The HTML is
 **not committed** (it's git-ignored): on push to `main`, `.github/workflows/deploy.yml`
 runs the same build and publishes the pages to GitHub Pages. The local build is the check —
 it hard-fails on a malformed source, and its output is what you open to eyeball a change.
@@ -29,7 +29,7 @@ run means the live site is still on the old version.
 | path | role |
 | --- | --- |
 | `london-activities.md` | source of truth for venues — edit this |
-| `build/events-2026.main.html` | source of truth for calendar events — hand-written HTML, *not* derived from the markdown |
+| `build/events-YYYY.main.html` (2026, 2027) | source of truth for calendar events — hand-written HTML, *not* derived from the markdown |
 | `build.py` | the whole build; parses the markdown, inlines the assets, writes the pages |
 | `build/theme.css` | design system — colour tokens, type scale, route-line layout |
 | `build/app.js` | search, category filtering, theme toggle |
@@ -40,9 +40,9 @@ run means the live site is still on the old version.
 | `tools/api_server.py` | live query API (`/events?date=`, `/weekend`, `/search?q=` …) — reads the published `api/*.json`; runs on Kenny's own server, not Pages |
 | `tools/health.py` | dead links, TBCs coming due, unconfirmed dates, stale "opening…" notes → weekly `site-health` issue |
 | `index.html`, `london-guide.html` | generated, git-ignored — byte-identical copies of the guide |
-| `events-2026.html` | generated, git-ignored — the calendar |
+| `events-YYYY.html` | generated, git-ignored — one calendar per source file; the guide's Events button opens the latest year |
 | `swipe.html` | generated, git-ignored — "Swipe together": both people swipe the same deck blind, then see matches. Logic in `build/swipe.js`; the deck is the guide + dated events, embedded at build time. Sessions live only in the URL hash (5-char card ids + yes/no bitmasks), no server. **Pick together** is the other way in: a toggle on the guide/events pages (`app.js`) turns `[data-pick]` chips and cards into tick boxes, and Done hands `#p/<ids>/<name>` to `swipe.html`. Every pickable gets the same `short_id()` as its deck card — the build keeps them in step |
-| `api/*.json` | generated, git-ignored — read-only JSON API (`index`, `guide`, `events-2026`), published alongside the pages |
+| `api/*.json` | generated, git-ignored — read-only JSON API (`index`, `guide`, `events-YYYY`), published alongside the pages |
 
 Pages are fully self-contained: fonts, CSS and JS are inlined so they open straight off
 the filesystem with no network. Keep it that way — no CDN links, no external requests.
@@ -74,7 +74,7 @@ stripped by the parser and are cosmetic.
 
 ## Adding an event to the calendar
 
-Edit `build/events-2026.main.html` directly, inside the right `<section class="month-group">`:
+Edit that year's `build/events-YYYY.main.html` directly, inside the right `<section class="month-group">`:
 
 ```html
 <div class="event-card">
@@ -91,7 +91,10 @@ Edit `build/events-2026.main.html` directly, inside the right `<section class="m
   disables their filter pill, so leaving it in makes the new event unreachable by filter.
 - The `<span class="count">` in the month head is recalculated by `app.js` on load, but
   set it correctly anyway so the page reads right before JS runs.
-- Undated entries are marked TBC and tightened when organisers confirm.
+- Undated entries are labelled "Oct &middot; TBA" (2026 used "TBC"; both parse) and tightened when
+  organisers confirm. For an annual event, put "Last year: 5–6 Sep." in the description as a guide.
+- A run that spans New Year goes on both calendars with the same name, URL and start date
+  ("Wed 11 Nov 2026 &ndash; Sun 10"), so swipe and the API treat it as one event.
 - The page has a List / Calendar switch. The month grid is drawn by `app.js` from the
   cards themselves: `build.py` reads each `event-date` label ("Sat 17 &ndash; Sun 18",
   "Sat 17 &amp; Sat 24", "Opens Fri 13", "Fri 21 Aug &ndash; Sun 6") into `data-start` /
@@ -103,8 +106,9 @@ Edit `build/events-2026.main.html` directly, inside the right `<section class="m
   `      </div>`, and that once nested cards inside each other. Rewrite whole cards.
 - Season colours come from `MONTH_SEASON` in `build.py`; the `style="--accent:…"` in the
   source file is overwritten at build time, so don't fuss over it.
-- A future year gets its own `build/events-YYYY.main.html` plus a `events-YYYY.html`
-  target, and the year nav in `build_guide`/`build_events` updated.
+- A future year just needs its own `build/events-YYYY.main.html`: the build finds it and adds the
+  page, JSON, year nav and swipe cards. Don't add it until that year is about to start, because
+  the guide's Events button opens the latest year.
 
 ## Conventions
 

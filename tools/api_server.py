@@ -92,7 +92,10 @@ class Data:
                     if key.startswith("events-"):
                         data = self._read(meta["path"].split("/")[-1])
                         years.append(data["year"])
-                        events.extend(dict(e, year=data["year"]) for e in data["events"])
+                        # a run that spans New Year is on both calendars: keep one
+                        seen = {(e["name"], e["url"], e["start"]) for e in events if e["dated"]}
+                        events.extend(dict(e, year=data["year"]) for e in data["events"]
+                                      if (e["name"], e["url"], e["start"]) not in seen)
                 self.guide, self.events, self.years = guide, events, sorted(years)
                 self.loaded_at, self.error = time.time(), ""
             except Exception as e:  # keep serving the last good copy

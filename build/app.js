@@ -282,7 +282,7 @@
   // "Sat 17 & Sat 24"), and the grid is drawn from those.
   var calRoot = $('#cal');
   if (calRoot) calendar = (function () {
-    var YEAR = 2026;
+    var YEAR = +calRoot.getAttribute('data-year');
     var LONG = 14;  // runs longer than this show on their first and last day only
     var MONTH_IDS = ['m-jan', 'm-feb', 'm-mar', 'm-apr', 'm-may', 'm-jun',
       'm-jul', 'm-aug', 'm-sep', 'm-oct', 'm-nov', 'm-dec'];
